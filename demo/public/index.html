@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zerto Ransomware Recovery Demo Monitor</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+            background-color: #f4f6f9; 
+            transition: background-color 0.5s ease; 
+        }
+        .container { 
+            text-align: center; 
+            padding: 40px; 
+            background: white; 
+            border-radius: 12px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+            min-width: 380px;
+        }
+        #status { 
+            font-size: 1.4rem; 
+            font-weight: bold; 
+            color: #2ecc71; 
+            margin-bottom: 10px; 
+        }
+        .label {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        #clock { 
+            font-size: 3.5rem; 
+            font-family: 'Courier New', Courier, monospace; 
+            color: #2c3e50; 
+            margin: 15px 0; 
+            font-weight: bold;
+        }
+        #offline-counter-box {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: none; 
+            border: 1px solid #e2e8f0;
+            text-align: left;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 8px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+        .metric-value {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        #offline-timer {
+            font-size: 1.6rem !important;
+            color: #7f8c8d;
+        }
+        /* State alterations when the web server drops */
+        .down { 
+            background-color: #fce4e4 !important; 
+        }
+        .down #status { 
+            color: #e74c3c !important; 
+        }
+        .down #clock { 
+            color: #c0392b !important; 
+        }
+        .down #offline-counter-box {
+            display: block !important; 
+            border-color: #f5c6cb;
+            background: #fff5f5;
+        }
+        .down #offline-timer {
+            color: #d9534f;
+        }
+        #archive-log {
+            font-size: 0.85rem;
+            color: #27ae60;
+            margin-top: 10px;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="status">● SERVER ONLINE</div>
+        <div class="label">Server System Clock:</div>
+        <div id="clock">Connecting...</div>
+        
+        <!-- Dynamic Outage Downtime Tracker Component -->
+        <div id="offline-counter-box">
+            <div class="metric-row">
+                <span class="label">❌ Last Server Sync:</span>
+                <span id="outage-start-time" class="metric-value">—:—:—</span>
+            </div>
+            <div class="metric-row">
+                <span class="label" id="timer-label">⚠️ Outage Duration:</span>
+                <span id="offline-timer" class="metric-value">00:00:00</span>
+            </div>
+            <div id="archive-log"></div>
+        </div>
+    </div>
+
+    <script>
+        const clockElement = document.getElementById('clock');
+        const statusElement = document.getElementById('status');
+        const offlineBox = document.getElementById('offline-counter-box');
+        const startTimeElement = document.getElementById('outage-start-time');
+        const timerElement = document.getElementById('offline-timer');
+        const timerLabel = document.getElementById('timer-label');
+        const archiveLog = document.getElementById('archive-log');
+        const bodyElement = document.body;
+
+        let isServerOnline = true;
+        let offlineStartTime = null;
+        let timerInterval = null;
+        let finalDowntimeString = ""; 
+        
+        // Trackers for holding the last valid server data context
+        let lastKnownServerTime = "—:—:—";
+        let lastSuccessFetchTimestamp = null;
+
+        function formatDuration(ms) {
+            let totalSeconds = Math.floor(ms / 1000);
+            let hours = Math.floor(totalSeconds / 3600);
+            let minutes = Math.floor((totalSeconds % 3600) / 60);
+            let seconds = totalSeconds % 60;
+
+            return [hours, minutes, seconds]
+                .map(v => v < 10 ? "0" + v : v)
+                .join(":");
+        }
+
+        async function checkServerStatus() {
+            try {
+                const response = await fetch('/api/time?t=' + Date.now(), { method: 'GET', cache: 'no-store' });
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                
+                // Keep updating the clock and caching the sync markers while online
+                clockElement.textContent = data.time;
+                lastKnownServerTime = data.time;
+                lastSuccessFetchTimestamp = Date.now();
+                
+                if (!isServerOnline) {
+                    // Precision Moment: Server recovered
+                    clearInterval(timerInterval);
+                    finalDowntimeString = formatDuration(Date.now() - offlineStartTime);
+                    isServerOnline = true; 
+                }
+
+                if (finalDowntimeString !== "") {
+                    statusElement.textContent = "● RECOVERY SUCCESSFUL";
+                    statusElement.style.color = "#27ae60";
+                    bodyElement.classList.remove('down');
+                    
+                    offlineBox.style.display = "block";
+                    offlineBox.style.borderColor = "#c3e6cb";
+                    offlineBox.style.backgroundColor = "#d4edda";
+                    
+                    startTimeElement.style.color = "#155724";
+                    startTimeElement.textContent = lastKnownServerTime;
+                    
+                    timerLabel.textContent = "✅ Total Downtime:";
+                    timerElement.textContent = finalDowntimeString;
+                    timerElement.style.color = "#155724";
+                    
+                    archiveLog.textContent = "System CDP Journal State: Healthy";
+                } else {
+                    statusElement.textContent = "● SERVER ONLINE";
+                    statusElement.style.color = "#2ecc71";
+                    bodyElement.classList.remove('down');
+                    offlineBox.style.display = "none";
+                }
+
+            } catch (error) {
+                // Instantly flip display status to offline
+                clockElement.textContent = "OFFLINE";
+                statusElement.textContent = "● SERVER OFFLINE";
+                bodyElement.classList.add('down');
+                
+                finalDowntimeString = ""; 
+
+                if (isServerOnline) {
+                    isServerOnline = false;
+                    
+                    // Base the stopwatch onset on the last verified successful poll time context
+                    // If no initial sync has happened yet, fall back to current time
+                    offlineStartTime = lastSuccessFetchTimestamp ? lastSuccessFetchTimestamp : Date.now();
+                    
+                    // Pin the layout timestamp precisely to the last successful server clock response
+                    startTimeElement.textContent = lastKnownServerTime;
+                    startTimeElement.style.color = "#c0392b";
+                    
+                    archiveLog.textContent = ""; 
+                    timerLabel.textContent = "⚠️ Outage Duration:";
+                    timerElement.style.color = "#d9534f";
+                    
+                    clearInterval(timerInterval);
+                    timerInterval = setInterval(() => {
+                        const elapsed = Date.now() - offlineStartTime;
+                        timerElement.textContent = formatDuration(elapsed);
+                    }, 1000);
+                }
+            }
+        }
+
+        checkServerStatus();
+        setInterval(checkServerStatus, 1000);
+    </script>
+</body>
+</html>
+
