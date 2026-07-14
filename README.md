@@ -6,7 +6,7 @@ To prove SecondSite’s ability to recover a web application by showing a live w
 # 2. Infrastructure Setup & Architecture
 The demo environment consists of an isolated Linux (Ubuntu 24.04) Virtual Machine running on a VMware vSphere environment protected by SecondSite.
 Directory & Component Layout
-
+```
 demo/                        [Target Demo Directory (~/demo)]
 ├── node_modules/            (App dependencies)
 ├── public/
@@ -14,19 +14,25 @@ demo/                        [Target Demo Directory (~/demo)]
 ├── package.json             (Project manifest)
 ├── package-lock.json        (Version locks)
 └── server.js                (Backend system process engine)
-
+```
 
 # 3. Step-by-Step Implementation
 ## Phase A: Node.js and NPM Environment Setup
 To ensure a reliable environment with the latest stable long-term support (LTS) versions of Node.js and NPM, use NodeSource to inject the official upstream repository directly into Ubuntu's package manager.
 Update system dependencies and install prerequisites:
-`sudo apt update && sudo apt install -y curl`
+```
+sudo apt update && sudo apt install -y curl
+```
 
 Download and execute the official NodeSource repository script for Node.js 24.x LTS:
-`curl -fsSL https://nodesource.com | sudo -E bash -`
+```
+curl -fsSL https://nodesource.com | sudo -E bash -
+```
 
 Install Node.js (this automatically bundles the latest production-stable version of NPM):
-`sudo apt install -y nodejs`
+```
+sudo apt install -y nodejs
+```
 
 Verify that the runtime environment and package managers are correctly installed:
 ```
@@ -36,10 +42,14 @@ npm -v
 
 ## Phase B: Deploying the Web Monitor Application
 Navigate to your user home directory and prepare the workspace structure:
-`cd ~ && mkdir -p live-clock-app/public && cd live-clock-app`
+```
+cd ~ && mkdir -p live-clock-app/public && cd live-clock-app
+```
 
 Initialize Node Package Manager and install the Express web framework package:
-`npm init -y && npm install express`
+```
+npm init -y && npm install express
+```
 
 Populate the Backend Script (server.js) or copy from this repository:
 ```
@@ -98,7 +108,9 @@ Populate the Frontend Monitor Page (public/index.html) or copy from this reposit
 
 ## Phase C: Hardening the Service in Systemd
 Open a new system process service profile file:
-`sudo nano /etc/systemd/system/demo.service`
+```
+sudo nano /etc/systemd/system/demo.service
+```
 
 Paste the following configuration, ensuring you update the paths and user context to your environment constraints:
 ```
@@ -118,9 +130,11 @@ WantedBy=multi-user.target
 ```
 
 Load the daemon configuration, register the profile, and boot the application:
-`sudo systemctl daemon-reload`
-`sudo systemctl enable live-clock.service`
-`sudo systemctl start live-clock.service`
+```
+sudo systemctl daemon-reload
+sudo systemctl enable live-clock.service
+sudo systemctl start live-clock.service
+```
 
 # 4. Execution Plan: How to Run the Demo
 Follow these chronological steps to deliver a successful demo presentation:
@@ -130,7 +144,9 @@ Action: Open your browser and go to http://<VM_IP_ADDRESS>:3000.
 Talking Point: “As you can see, our production server is live. The client web page continuously streams the server's hardware clock over a persistent API poll loop once per second.”
 
 ## Step 2: Simulate an Outage: Kill the clock application to simulate ransomware destroying the server infrastructure:
-`sudo systemctl stop demo.service`
+```
+sudo systemctl stop demo.service
+```
 Talking Point: “Now the core web service goes down. Notice how the user dashboard instantly turns red, signaling an active outage.”
 
 ## Step 3: Perform the Safe Recovery Live Test
