@@ -1,9 +1,9 @@
-#1. Document Overview
+# 1. Document Overview
 This document outlines the procedure to demonstrate SecondSite alongside a live client-side monitoring application.
-##Objective
+## Objective
 To prove SecondSite’s ability to recover a web application by showing a live web monitoring dashboard responds immediately when a server is compromised or recovered.
 
-#2. Infrastructure Setup & Architecture
+# 2. Infrastructure Setup & Architecture
 The demo environment consists of an isolated Linux (Ubuntu 24.04) Virtual Machine running on a VMware vSphere environment protected by SecondSite.
 Directory & Component Layout
 
@@ -16,8 +16,8 @@ demo/                        [Target Demo Directory (~/demo)]
 └── server.js                (Backend system process engine)
 
 
-#3. Step-by-Step Implementation
-##Phase A: Node.js and NPM Environment Setup
+# 3. Step-by-Step Implementation
+## Phase A: Node.js and NPM Environment Setup
 To ensure a reliable environment with the latest stable long-term support (LTS) versions of Node.js and NPM, use NodeSource to inject the official upstream repository directly into Ubuntu's package manager.
 Update system dependencies and install prerequisites:
 `sudo apt update && sudo apt install -y curl`
@@ -34,14 +34,12 @@ node -v
 npm -v
 ```
 
-##Phase B: Deploying the Web Monitor Application
+## Phase B: Deploying the Web Monitor Application
 Navigate to your user home directory and prepare the workspace structure:
 `cd ~ && mkdir -p live-clock-app/public && cd live-clock-app`
 
-
 Initialize Node Package Manager and install the Express web framework package:
 `npm init -y && npm install express`
-
 
 Populate the Backend Script (server.js) or copy from this repository:
 ```
@@ -98,7 +96,7 @@ Populate the Frontend Monitor Page (public/index.html) or copy from this reposit
 </html>
 ```
 
-##Phase C: Hardening the Service in Systemd
+## Phase C: Hardening the Service in Systemd
 Open a new system process service profile file:
 `sudo nano /etc/systemd/system/demo.service`
 
@@ -124,17 +122,17 @@ Load the daemon configuration, register the profile, and boot the application:
 `sudo systemctl enable live-clock.service`
 `sudo systemctl start live-clock.service`
 
-#4. Execution Plan: How to Run the Demo
+# 4. Execution Plan: How to Run the Demo
 Follow these chronological steps to deliver a successful demo presentation:
 
-##Step 1: Establish the Baseline (Normal Operations)
+## Step 1: Establish the Baseline (Normal Operations)
 Action: Open your browser and go to http://<VM_IP_ADDRESS>:3000.
 Talking Point: “As you can see, our production server is live. The client web page continuously streams the server's hardware clock over a persistent API poll loop once per second.”
 
-##Step 2: Simulate an Outage: Kill the clock application to simulate ransomware destroying the server infrastructure:
+## Step 2: Simulate an Outage: Kill the clock application to simulate ransomware destroying the server infrastructure:
 `sudo systemctl stop demo.service`
 Talking Point: “Now the core web service goes down. Notice how the user dashboard instantly turns red, signaling an active outage.”
 
-##Step 3: Perform the Safe Recovery Live Test
+## Step 3: Perform the Safe Recovery Live Test
 Action: Select the protected VPG -> Click Failover -> Choose Test -> Select the latest Clean Checkpoint -> Execute.
 Result: Zerto spins up a perfect replica in a sandbox environment. Point your demo browser to the recovery network IP, and watch the dashboard turn green again with zero data loss.
